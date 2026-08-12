@@ -106,8 +106,6 @@ public class UserServiceImpl implements UserService {
         }
 
         // 3. 校验密码
-        System.out.println(user.getPassword());
-        System.out.println(req.getPassword());
         if (!passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             throw new BusinessException(401, "用户名或密码错误");
         }
