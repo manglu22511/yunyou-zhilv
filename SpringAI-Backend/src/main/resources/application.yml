@@ -1,0 +1,76 @@
+weather:
+  api-key: ${AMAP_API_KEY}
+  base-url: https://restapi.amap.com/v3/weather/weatherInfo
+
+# 高德地图 Web 服务配置（地理编码 + 路径规划）
+# api-key 与 weather.api-key 同为高德 Web 服务 key，可共用；若单独申请可覆盖此配置
+amap:
+  api-key: ${AMAP_API_KEY}
+  geocode-base-url: https://restapi.amap.com/v3/geocode/geo
+  # 路径规划方向 API 基础地址，按出行方式拼接：/driving、/transit/integrated、/walking、/bicycling
+  route-base-url: https://restapi.amap.com/v3/direction
+
+
+spring:
+  data:
+    redis:
+      host: 115.190.205.77
+      port: 6380
+      password: ${DB_PASSWORD}
+
+  application:
+    name: Spring-Ai-agent
+
+  ai:
+    openai:
+      api-key: ${DEEPSEEK_API_KEY}
+      base-url: https://api.deepseek.com
+#      api-key: "dummy"
+#      base-url: http://localhost:11434
+      chat:
+        options:
+          model: "deepseek-v4-flash"
+#          model: "qwen3.5:0.8b"
+          temperature: 0.3
+          # 调大输出上限为思考+正式内容预留空间
+          max-tokens: 50000
+      embedding:
+        api-key: "dummy"
+        base-url: http://localhost:11434
+        options:
+          model: nomic-embed-text
+          dimensions: 768
+
+#      embedding:
+#        options:
+#          model: nomic-embed-text
+#          dimensions: 768
+
+    vectorstore:
+      redis:
+        index-name: travel-Knowledge-index
+        prefix: "travel:"
+        initialize-schema: true
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://115.190.205.77:3306/travel_planning_agent
+    username: root
+    password: ${DB_PASSWORD}
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  mapperLocations: classpath:mapper/**/*.xml
+
+
+# Minio配置
+minio:
+  url: http://115.190.205.77:9500
+  accessKey: root
+  secretKey: ${DB_PASSWORD}
+  bucketName: travel-planning-agent
