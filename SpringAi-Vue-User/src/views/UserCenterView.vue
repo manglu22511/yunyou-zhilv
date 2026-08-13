@@ -5,7 +5,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, View, Delete, Download } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { getProfile, updateProfile, uploadAvatar } from '../api/user'
-import { getPlanHistory, getPlanResult, deletePlan, exportPlan } from '../api/plan'
+import { getPlanHistory, getPlanResult, deletePlan } from '../api/plan'
+import ExportPlanDialog from '../components/plan/ExportPlanDialog.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -62,8 +63,6 @@ const fullPlanData = ref(null)
 // 导出行程单弹窗
 const exportVisible = ref(false)
 const exportItem = ref(null)
-const exportFormat = ref('pdf')
-const exporting = ref(false)
 
 // 从 profile 初始化编辑表单
 const syncEditFormFromProfile = () => {
@@ -238,53 +237,7 @@ const handleViewDetail = async (item) => {
 // 打开导出行程单弹窗
 const handleOpenExport = (item) => {
   exportItem.value = item
-  exportFormat.value = 'pdf'
   exportVisible.value = true
-}
-
-// 拼接导出文件名：行程名称_YYYYMMDD.后缀
-const buildExportFilename = (item, format) => {
-  const title = (item?.tripTitle || getCity(item) || '旅行行程单').replace(/[\\/:*?"<>|\s]+/g, '_')
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  const dateStr = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
-  return `${title}_${dateStr}.${format === 'md' ? 'md' : 'pdf'}`
-}
-
-// 确认导出行程单：请求文档字节流 → 自动触发下载
-const handleConfirmExport = async () => {
-  const planId = exportItem.value?.planId || exportItem.value?.id
-  if (!planId) return
-  exporting.value = true
-  try {
-    const blob = await exportPlan(planId, exportFormat.value)
-    // 触发浏览器下载
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = buildExportFilename(exportItem.value, exportFormat.value)
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    ElMessage.success('行程单已导出')
-    exportVisible.value = false
-  } catch (e) {
-    // 网络异常 / 数据不完整：解析后端返回的 JSON 错误体，给出友好提示
-    let msg = '导出失败，请稍后重试'
-    try {
-      const errData = e.response?.data
-      if (errData instanceof Blob) {
-        const text = await errData.text()
-        msg = JSON.parse(text).msg || msg
-      }
-    } catch {
-      // 保持默认提示
-    }
-    ElMessage.error(msg)
-  } finally {
-    exporting.value = false
-  }
 }
 
 // 跳转到完整规划结果页面
@@ -642,38 +595,10 @@ onMounted(() => {
     </el-dialog>
 
     <!-- 导出行程单弹窗 -->
-    <el-dialog
-      v-model="exportVisible"
-      title="导出行程单"
-      width="440px"
-      align-center
-      class="export-dialog"
-    >
-      <div class="export-dialog-body">
-        <div class="export-plan-name">
-          {{ exportItem?.tripTitle || (exportItem ? getCity(exportItem) : '') }}
-        </div>
-        <el-radio-group v-model="exportFormat" class="export-format-group">
-          <el-radio value="pdf">PDF 文档（推荐）</el-radio>
-          <el-radio value="md">Markdown 文档</el-radio>
-        </el-radio-group>
-        <div class="export-tip">
-          将导出该行程的完整内容（行程概览、每日行程、交通、住宿、餐饮、备注），文件名格式：行程名称_日期.后缀
-        </div>
-      </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="exportVisible = false">取消</el-button>
-          <el-button
-            type="primary"
-            :loading="exporting"
-            @click="handleConfirmExport"
-          >
-            {{ exporting ? '正在生成...' : '确认导出' }}
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <ExportPlanDialog
+      v-model:visible="exportVisible"
+      :plan-item="exportItem"
+    />
   </div>
 </template>
 
@@ -1076,35 +1001,4 @@ onMounted(() => {
      flex-wrap: wrap;
    }
  }
-
-/* 导出行程单弹窗 */
-.export-dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.export-plan-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  padding-bottom: 12px;
-  border-bottom: 1px dashed var(--color-border);
-}
-
-.export-format-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.export-tip {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-  background: #f7f8fa;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
 </style>
