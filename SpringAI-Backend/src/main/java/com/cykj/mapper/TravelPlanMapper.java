@@ -2,6 +2,7 @@ package com.cykj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.cykj.entity.TravelPlan;
+import com.cykj.service.impl.PlanServiceImpl;
 
 /**
  * 旅行规划 Mapper 接口

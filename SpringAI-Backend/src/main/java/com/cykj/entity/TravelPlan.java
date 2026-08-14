@@ -3,6 +3,8 @@ package com.cykj.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.cykj.dto.PlanResultVO;
+import com.cykj.mapper.TravelPlanMapper;
 import lombok.Data;
 
 import java.time.LocalDate;

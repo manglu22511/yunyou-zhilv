@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { Download } from '@element-plus/icons-vue'
 import { usePlanResultStore } from '../stores/planResult'
 import TripOverview from '../components/plan/TripOverview.vue'
 import BudgetDetail from '../components/plan/BudgetDetail.vue'
@@ -8,6 +9,7 @@ import DailyExpenses from '../components/plan/DailyExpenses.vue'
 import MapPoints from '../components/plan/MapPoints.vue'
 import AllAttractionsMap from '../components/plan/AllAttractionsMap.vue'
 import DailyItinerary from '../components/plan/DailyItinerary.vue'
+import ExportPlanDialog from '../components/plan/ExportPlanDialog.vue'
 
 const route = useRoute()
 const planResultStore = usePlanResultStore()
@@ -211,6 +213,21 @@ const dailyItinerary = computed(() => {
 })
 
 const hasData = computed(() => !!planResultStore.currentResult)
+
+// 导出行程单弹窗
+const exportVisible = ref(false)
+const exportItem = ref(null)
+
+const handleOpenExport = () => {
+  const r = planResultStore.currentResult
+  if (!r) return
+  exportItem.value = {
+    planId: r.planId || r.plan_id,
+    tripTitle: r.tripTitle || r.title || r.plan_title,
+    city: r.locations?.[0] || r.destination || '',
+  }
+  exportVisible.value = true
+}
 </script>
 
 <template>
@@ -232,6 +249,17 @@ const hasData = computed(() => !!planResultStore.currentResult)
           @click="loadMockData"
         >
           查看示例
+        </el-button>
+        <el-button
+          v-if="hasData && Number.isInteger(Number(planResultStore.currentResult.planId))"
+          type="primary"
+          size="small"
+          round
+          :icon="Download"
+          plain
+          @click="handleOpenExport"
+        >
+          导出
         </el-button>
       </div>
     </div>
@@ -376,6 +404,12 @@ const hasData = computed(() => !!planResultStore.currentResult)
         <el-skeleton v-if="!showItinerary" :rows="4" animated />
       </div>
     </template>
+
+    <!-- 导出行程单弹窗 -->
+    <ExportPlanDialog
+      v-model:visible="exportVisible"
+      :plan-item="exportItem"
+    />
   </div>
 </template>
 
